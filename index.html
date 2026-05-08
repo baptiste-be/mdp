@@ -2,76 +2,93 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>L'Archive Universelle des Mots de Passe</title>
+    <title>L'Infini Alphabétique</title>
     <style>
-        body { font-family: sans-serif; margin: 20px; background: #f0f0f0; }
-        .controls { margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .grid-container { overflow: auto; background: white; border: 1px solid #ccc; max-height: 70vh; }
-        table { border-collapse: collapse; table-layout: fixed; width: 100%; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; width: 150px; overflow: hidden; text-overflow: ellipsis; }
-        th { background: #e8e8e8; position: sticky; top: 0; z-index: 2; }
-        td:first-child { background: #e8e8e8; position: sticky; left: 0; z-index: 1; font-weight: bold; }
-        .coord-input { width: 80px; padding: 5px; }
-        button { padding: 6px 12px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 4px; }
+        body { font-family: 'Courier New', monospace; margin: 20px; background: #1a1a1a; color: #00ff41; }
+        .controls { margin-bottom: 20px; background: #2a2a2a; padding: 15px; border-radius: 4px; border: 1px solid #00ff41; }
+        .grid-container { overflow: auto; border: 1px solid #00ff41; height: 75vh; background: #000; }
+        table { border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 1px solid #333; padding: 10px; text-align: center; width: 180px; white-space: nowrap; }
+        th { background: #222; color: #fff; position: sticky; top: 0; z-index: 2; }
+        td:first-child { background: #222; color: #fff; position: sticky; left: 0; z-index: 1; font-weight: bold; }
+        input { background: #000; border: 1px solid #00ff41; color: #00ff41; padding: 5px; width: 120px; }
+        button { background: #00ff41; color: #000; border: none; padding: 6px 15px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #00cc33; }
     </style>
 </head>
 <body>
 
-    <h2>Grille Logique des Mots de Passe</h2>
+    <h2>Matrice de Mots de Passe Exhaustive</h2>
     
     <div class="controls">
-        X (Départ) : <input type="number" id="startX" class="coord-input" value="0">
-        Y (Départ) : <input type="number" id="startY" class="coord-input" value="0">
-        <button onclick="renderGrid()">Naviguer</button>
-        <p><small>Chaque cellule est générée par l'algorithme : <code>Hash(X, Y)</code>. La grille est virtuellement infinie.</small></p>
+        Offset X : <input type="number" id="startX" value="0">
+        Offset Y : <input type="number" id="startY" value="0">
+        <button onclick="renderGrid()">Calculer la zone</button>
     </div>
 
     <div class="grid-container">
-        <table id="passwordGrid">
+        <table>
             <thead><tr id="headerRow"></tr></thead>
             <tbody id="gridBody"></tbody>
         </table>
     </div>
 
     <script>
-        // Fonction de hachage simple pour transformer des coordonnées en chaîne "pseudo-aléatoire"
-        function generatePassword(x, y) {
-            const seed = (x * 12345) ^ (y * 67890);
-            // On utilise une conversion en base 36 pour obtenir des caractères alphanumériques
-            const str = Math.abs(Math.sin(seed) * 1000000).toString(36).substring(0, 10);
-            return str.toUpperCase();
+        // L'alphabet utilisé pour la génération (tous les caractères possibles)
+        const charset = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const base = charset.length;
+
+        // Fonction qui transforme un index (0 à l'infini) en mot de passe logique
+        // 0 -> a, 1 -> b, ... 61 -> Z, 62 -> aa ...
+        function getPasswordFromIndex(index) {
+            let res = "";
+            let n = BigInt(index); 
+            
+            do {
+                res = charset[Number(n % BigInt(base))] + res;
+                n = n / BigInt(base);
+            } while (n > 0n);
+            
+            return res;
         }
 
         function renderGrid() {
-            const startX = parseInt(document.getElementById('startX').value);
-            const startY = parseInt(document.getElementById('startY').value);
-            const size = 15; // Taille de la fenêtre visible
+            const startX = BigInt(document.getElementById('startX').value);
+            const startY = BigInt(document.getElementById('startY').value);
+            const cols = 12; // Nombre de colonnes visibles
+            const rows = 20; // Nombre de lignes visibles
 
             const headerRow = document.getElementById('headerRow');
             const gridBody = document.getElementById('gridBody');
 
-            // Reset
-            headerRow.innerHTML = '<th>Y \ X</th>';
+            headerRow.innerHTML = '<th>Y \\ X</th>';
             gridBody.innerHTML = '';
 
-            // Créer les entêtes X
-            for (let x = startX; x < startX + size; x++) {
-                headerRow.innerHTML += `<th>X${x}</th>`;
+            // Créer les labels X
+            for (let x = 0n; x < BigInt(cols); x++) {
+                headerRow.innerHTML += `<th>Col ${startX + x}</th>`;
             }
 
-            // Créer les lignes Y
-            for (let y = startY; y < startY + size; y++) {
-                let rowHTML = `<tr><td>Y${y}</td>`;
-                for (let x = startX; x < startX + size; x++) {
-                    const pwd = generatePassword(x, y);
-                    rowHTML += `<td title="X:${x}, Y:${y}">${pwd}</td>`;
+            // Génération de la grille
+            for (let y = 0n; y < BigInt(rows); y++) {
+                let currentY = startY + y;
+                let rowHTML = `<tr><td>Ligne ${currentY}</td>`;
+                
+                for (let x = 0n; x < BigInt(cols); x++) {
+                    let currentX = startX + x;
+                    
+                    // On combine X et Y pour créer un index unique dans l'univers
+                    // Ici : (Y * Une très grande valeur) + X pour simuler une surface 2D
+                    let uniqueIndex = (currentY * 1000000000000n) + currentX;
+                    
+                    const pwd = getPasswordFromIndex(uniqueIndex);
+                    rowHTML += `<td>${pwd}</td>`;
                 }
                 rowHTML += `</tr>`;
                 gridBody.innerHTML += rowHTML;
             }
         }
 
-        // Initialisation
         renderGrid();
     </script>
 </body>
